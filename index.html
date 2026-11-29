@@ -1,0 +1,954 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MexGrid App Studio | #21 Personal Real Estate App</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet" />
+  <style>
+    body {
+      background:
+        radial-gradient(circle at 12% 10%, rgba(245, 158, 11, 0.2), transparent 42%),
+        radial-gradient(circle at 88% 12%, rgba(14, 165, 233, 0.2), transparent 42%),
+        radial-gradient(circle at 50% 96%, rgba(16, 185, 129, 0.14), transparent 50%),
+        #05060b;
+      color: #f8fafc;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow-x: hidden;
+    }
+    .perspective-wrap {
+      perspective: 1200px;
+    }
+    .estate-3d-card {
+      transform-style: preserve-3d;
+      --rx: 0deg;
+      --ry: 0deg;
+      --lift: 0px;
+      --gx: 50%;
+      --gy: 50%;
+      transform: translateY(var(--lift)) rotateX(var(--rx)) rotateY(var(--ry));
+      transition: transform 0.15s ease-out, box-shadow 0.25s ease, border-color 0.25s ease;
+      will-change: transform;
+      position: relative;
+    }
+    .estate-3d-card:hover {
+      --lift: -8px;
+      box-shadow: 0 26px 48px -14px rgba(245, 158, 11, 0.28), 0 14px 28px -10px rgba(0, 0, 0, 0.85);
+    }
+    .estate-3d-img {
+      transform: translateZ(18px);
+      transition: transform 0.25s ease;
+    }
+    .estate-3d-card:hover .estate-3d-img {
+      transform: translateZ(28px) scale(1.03);
+    }
+    .glare-3d {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(circle at var(--gx) var(--gy), rgba(255, 255, 255, 0.22), transparent 58%);
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      z-index: 20;
+    }
+    .estate-3d-card:hover .glare-3d {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-24">
+
+  <!-- Header + Top Navigation Bar -->
+  <header class="sticky top-0 z-40 bg-slate-950/95 backdrop-blur-xl border-b border-amber-500/35 px-3.5 py-2.5 shadow-xl space-y-2">
+    <div class="max-w-6xl mx-auto flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-10 h-10 sm:w-11 sm:h-11 shrink-0 rounded-2xl bg-gradient-to-br from-amber-500 via-orange-500 to-sky-500 flex items-center justify-center text-slate-950 font-black text-base sm:text-lg shadow-lg">
+          <i class="fas fa-building"></i>
+        </div>
+        <div class="min-w-0">
+          <div id="headerEstateBrand" class="text-sm sm:text-base font-black tracking-wide text-white truncate">
+            #21 PERSONAL ESTATE VAULT
+          </div>
+          <div class="text-[11px] font-bold text-amber-300 truncate">
+            Solo Owner Property Vault, Visits & Deal Ledger • Auto-Saved
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button type="button" onclick="switchTab('tabLeads')" class="px-2.5 py-1.5 rounded-xl text-[11px] font-black bg-slate-900 hover:bg-slate-800 text-sky-300 border border-sky-500/40 cursor-pointer">
+          <i class="fas fa-calendar-check mr-1 text-sky-400"></i> Visits (<span id="headerVisitCnt">2</span>)
+        </button>
+        <button type="button" onclick="openOfferInbox()" class="px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-black bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 shadow hover:opacity-95 transition cursor-pointer">
+          <i class="fas fa-tags mr-1"></i> Offer
+        </button>
+      </div>
+    </div>
+
+    <!-- Top Buttons -->
+    <div class="max-w-6xl mx-auto flex items-center gap-1.5 overflow-x-auto pb-0.5">
+      <button type="button" id="topBtn_tabProperties" onclick="switchTab('tabProperties')" class="px-3.5 py-1.5 rounded-xl text-[11px] font-black bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 shrink-0 cursor-pointer">
+        <i class="fas fa-home mr-1"></i> My Properties
+      </button>
+      <button type="button" id="topBtn_tabLeads" onclick="switchTab('tabLeads')" class="px-3.5 py-1.5 rounded-xl text-[11px] font-extrabold bg-slate-900 text-slate-300 hover:text-white border border-slate-800 shrink-0 cursor-pointer">
+        <i class="fas fa-handshake mr-1 text-sky-400"></i> Leads & Visits
+      </button>
+      <button type="button" id="topBtn_tabLedger" onclick="switchTab('tabLedger')" class="px-3.5 py-1.5 rounded-xl text-[11px] font-extrabold bg-slate-900 text-slate-300 hover:text-white border border-slate-800 shrink-0 cursor-pointer">
+        <i class="fas fa-wallet mr-1 text-emerald-400"></i> Deal & Expense Ledger
+      </button>
+      <button type="button" onclick="openOfferInbox()" class="px-3.5 py-1.5 rounded-xl text-[11px] font-black bg-amber-400/15 text-amber-300 border border-amber-400/40 shrink-0 cursor-pointer">
+        <i class="fas fa-crown mr-1"></i> Plans & Offer
+      </button>
+    </div>
+  </header>
+
+  <!-- Right Quick Dock -->
+  <aside class="hidden sm:flex fixed right-3 top-1/2 -translate-y-1/2 z-40 flex-col gap-2 bg-slate-900/95 border border-amber-500/35 p-2 rounded-2xl shadow-2xl">
+    <button type="button" onclick="switchTab('tabProperties')" title="My Properties" class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 text-slate-950 text-sm flex items-center justify-center cursor-pointer">
+      <i class="fas fa-home"></i>
+    </button>
+    <button type="button" onclick="switchTab('tabLeads')" title="Leads & Site Visits" class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-500 to-blue-600 text-white text-sm flex items-center justify-center cursor-pointer">
+      <i class="fas fa-handshake"></i>
+    </button>
+    <button type="button" onclick="switchTab('tabLedger')" title="Deal & Expense Ledger" class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white text-sm flex items-center justify-center cursor-pointer">
+      <i class="fas fa-wallet"></i>
+    </button>
+    <button type="button" onclick="openOfferInbox()" title="Plans & Offer" class="w-9 h-9 rounded-xl bg-gradient-to-br from-rose-500 to-amber-500 text-white text-sm flex items-center justify-center cursor-pointer">
+      <i class="fas fa-tags"></i>
+    </button>
+  </aside>
+
+  <main class="max-w-6xl mx-auto px-3.5 sm:px-4 pt-4 space-y-4">
+
+    <!-- Hero & Owner Brand Customizer -->
+    <div class="rounded-3xl bg-gradient-to-br from-amber-600/20 via-slate-900 to-sky-600/15 border border-amber-400/40 p-4 sm:p-6 shadow-2xl space-y-4">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div class="space-y-1.5">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-black bg-amber-500/20 text-amber-300 border border-amber-400/40">
+            <i class="fas fa-user-shield"></i> #21 PERSONAL REAL ESTATE APP • SOLO OWNER VAULT DEMO
+          </div>
+          <h1 id="heroEstateTitle" class="text-xl sm:text-3xl font-black text-white leading-tight">
+            Personal Real Estate Vault — Owner Property, Visit & Deal Hub
+          </h1>
+          <p class="text-xs sm:text-sm text-slate-200 max-w-2xl leading-relaxed">
+            Built for an individual property owner to keep personal assets, buyer inquiries, site visits, and deal/expense records private in one place—with 3D property visuals and scalable plans for custom client builds.
+          </p>
+        </div>
+
+        <div class="rounded-2xl bg-slate-950/90 border border-amber-400/35 p-3.5 sm:min-w-[300px] space-y-2">
+          <div class="text-[10px] font-extrabold uppercase text-amber-300">
+            <i class="fas fa-id-badge mr-1"></i> Owner Profile
+          </div>
+          <input type="text" id="ownerNameInput" oninput="saveEstateState()" placeholder="Property Owner Name" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-xs font-bold text-white" />
+          <div class="text-[11px] text-slate-300 flex items-center justify-between">
+            <span>Mode: <strong class="text-emerald-300">Solo Owner Vault</strong></span>
+            <button type="button" onclick="openOfferInbox()" class="font-black text-amber-300 hover:underline cursor-pointer">
+              View Tiers →
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live Brand Name Box -->
+      <div class="rounded-2xl bg-slate-950/85 border border-amber-400/25 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <div class="text-xs font-extrabold text-amber-300 shrink-0">
+          <i class="fas fa-wand-magic-sparkles mr-1"></i> Personal Estate Brand Name:
+        </div>
+        <div class="flex flex-1 flex-col sm:flex-row gap-2">
+          <input type="text" id="customEstateInput" placeholder="Enter your personal real estate name..." class="flex-1 rounded-xl bg-slate-900 border border-slate-700 px-3 py-1.5 text-xs font-bold text-white" />
+          <button type="button" onclick="applyCustomEstateName()" class="px-3.5 py-1.5 rounded-xl text-xs font-black bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 shrink-0 cursor-pointer">
+            Apply
+          </button>
+          <button type="button" onclick="resetCustomEstateName()" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 shrink-0 cursor-pointer">
+            Reset
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4 Colorful KPI Cards -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div class="rounded-2xl bg-gradient-to-br from-amber-500/25 to-slate-900 border border-amber-400/45 p-3.5 sm:p-4">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-extrabold text-amber-300">MY PROPERTIES</span>
+          <i class="fas fa-building text-amber-400"></i>
+        </div>
+        <div id="kpiPropCount" class="text-lg sm:text-2xl font-black text-white mt-1">4 Units</div>
+        <div class="text-[10px] text-amber-200 mt-0.5">Personal portfolio</div>
+      </div>
+
+      <div class="rounded-2xl bg-gradient-to-br from-sky-600/25 to-slate-900 border border-sky-400/45 p-3.5 sm:p-4">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-extrabold text-sky-300">PORTFOLIO VALUE</span>
+          <i class="fas fa-chart-line text-sky-400"></i>
+        </div>
+        <div id="kpiPortfolioVal" class="text-lg sm:text-2xl font-black text-white mt-1">$1,420,000</div>
+        <div class="text-[10px] text-sky-200 mt-0.5">Estimated asking total</div>
+      </div>
+
+      <div class="rounded-2xl bg-gradient-to-br from-emerald-600/25 to-slate-900 border border-emerald-400/45 p-3.5 sm:p-4">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-extrabold text-emerald-300">DEAL LEDGER</span>
+          <i class="fas fa-wallet text-emerald-400"></i>
+        </div>
+        <div id="kpiEstateWallet" class="text-lg sm:text-2xl font-black text-white mt-1">$45,000.00</div>
+        <div class="text-[10px] text-emerald-200 mt-0.5">Persisted across refreshes</div>
+      </div>
+
+      <div class="rounded-2xl bg-gradient-to-br from-purple-600/25 to-slate-900 border border-purple-400/45 p-3.5 sm:p-4">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-extrabold text-purple-300">SUPPORT</span>
+          <i class="fas fa-shield-halved text-purple-400"></i>
+        </div>
+        <div class="text-lg sm:text-2xl font-black text-white mt-1">3 Years Free</div>
+        <div class="text-[10px] text-purple-200 mt-0.5">On delivered features</div>
+      </div>
+    </div>
+
+    <!-- ==================== TAB 1: MY PROPERTIES (3D CARDS + ADD/STATUS) ==================== -->
+    <section id="tabProperties" class="space-y-4">
+      <!-- Add Personal Property Box -->
+      <div class="rounded-3xl bg-slate-900/95 border border-amber-500/35 p-4 sm:p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm sm:text-base font-black text-white">
+            <i class="fas fa-plus-circle text-amber-400 mr-2"></i>Add Personal Property to Your Vault
+          </h2>
+          <div class="flex gap-1.5">
+            <button type="button" id="pFilterALL" onclick="filterProperties('ALL')" class="px-3 py-1 rounded-xl text-[11px] font-black bg-amber-400 text-slate-950 cursor-pointer">All</button>
+            <button type="button" id="pFilterAvailable" onclick="filterProperties('Available')" class="px-3 py-1 rounded-xl text-[11px] font-bold bg-slate-800 text-slate-300 cursor-pointer">Available</button>
+            <button type="button" id="pFilterBooked" onclick="filterProperties('Booked')" class="px-3 py-1 rounded-xl text-[11px] font-bold bg-slate-800 text-slate-300 cursor-pointer">Booked</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+          <input type="text" id="newPropTitle" placeholder="Property Title (e.g. Skyline Villa)" class="lg:col-span-2 rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-white" />
+          <input type="text" id="newPropLoc" placeholder="Location / Area" class="rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-white" />
+          <input type="number" id="newPropPrice" placeholder="Price ($)" class="rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-white" />
+          <button type="button" onclick="addPersonalProperty()" class="py-2 px-3 rounded-xl text-xs font-black bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 cursor-pointer">
+            + Save Property
+          </button>
+        </div>
+        <div id="estateToast" class="text-xs font-extrabold text-emerald-300"></div>
+      </div>
+
+      <!-- 3D Property Cards Grid -->
+      <div id="properties3dGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+
+      <!-- English Description Box -->
+      <div id="estateAboutBox" class="rounded-3xl bg-gradient-to-br from-slate-900 via-amber-950/20 to-slate-900 border border-amber-400/40 p-4 sm:p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-base sm:text-lg font-black text-white">
+            <i class="fas fa-circle-info text-amber-400 mr-2"></i>#21 Personal Real Estate App — Demo & Tier Guide
+          </h2>
+          <span class="px-3 py-1 rounded-full text-[11px] font-extrabold bg-amber-500/20 text-amber-300 border border-amber-400/40">
+            20% OFF Today • 50% Now / 50% After Delivery
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="rounded-2xl bg-gradient-to-br from-amber-500/20 to-slate-950 border border-amber-400/35 p-3.5">
+            <h3 class="text-xs font-black text-amber-300 uppercase">Solo Owner Privacy</h3>
+            <p class="text-xs text-slate-200 mt-1.5 leading-relaxed">
+              Designed for a single property owner to track personal properties, buyer visits, and deals without third-party clutter.
+            </p>
+          </div>
+          <div class="rounded-2xl bg-gradient-to-br from-sky-600/20 to-slate-950 border border-sky-400/35 p-3.5">
+            <h3 class="text-xs font-black text-sky-300 uppercase">3D Visual Cards</h3>
+            <p class="text-xs text-slate-200 mt-1.5 leading-relaxed">
+              Interactive 3D tilt, depth lift, and glare showcase property photos cleanly while keeping the demo lightweight.
+            </p>
+          </div>
+          <div class="rounded-2xl bg-gradient-to-br from-emerald-600/20 to-slate-950 border border-emerald-400/35 p-3.5">
+            <h3 class="text-xs font-black text-emerald-300 uppercase">Scalable Custom Builds</h3>
+            <p class="text-xs text-slate-200 mt-1.5 leading-relaxed">
+              Start with this demo or upgrade to Basic, Middle, or Full tiers—custom features are tailored to client requirements upon order.
+            </p>
+          </div>
+          <div class="rounded-2xl bg-gradient-to-br from-purple-600/20 to-slate-950 border border-purple-400/35 p-3.5">
+            <h3 class="text-xs font-black text-purple-300 uppercase">3-Year Support & Add-Ons</h3>
+            <p class="text-xs text-slate-200 mt-1.5 leading-relaxed">
+              Any bug or issue in delivered features is fixed free for 3 years; brand-new features or extra add-ons requested later are charged separately.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: LEADS & SITE VISITS ==================== -->
+    <section id="tabLeads" class="hidden space-y-4">
+      <div class="rounded-3xl bg-slate-900/95 border border-sky-500/35 p-4 sm:p-6 space-y-4">
+        <h2 class="text-lg sm:text-xl font-black text-white">
+          <i class="fas fa-handshake text-sky-400 mr-2"></i>Personal Buyer Leads & Site Visits
+        </h2>
+
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+          <input type="text" id="leadClientName" placeholder="Buyer / Client Name" class="rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-white" />
+          <input type="text" id="leadPropertyRef" placeholder="Property / Plot Name" class="rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-white" />
+          <input type="text" id="leadOfferAmt" placeholder="Offer / Budget (e.g. $310,000)" class="rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-white" />
+          <button type="button" onclick="addSiteVisitLead()" class="py-2 px-3 rounded-xl text-xs font-black bg-sky-500 text-slate-950 cursor-pointer">
+            + Add Lead / Visit
+          </button>
+        </div>
+
+        <div id="leadsListBox" class="space-y-2.5 text-xs"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: DEAL & EXPENSE LEDGER ==================== -->
+    <section id="tabLedger" class="hidden space-y-4">
+      <div class="rounded-3xl bg-slate-900/95 border border-emerald-500/35 p-4 sm:p-6 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-lg sm:text-xl font-black text-white">
+              <i class="fas fa-wallet text-emerald-400 mr-2"></i>Owner Deal & Expense Ledger
+            </h2>
+            <p class="text-xs text-slate-300 mt-0.5">Track booking advances, sales proceeds, and property expenses with automatic persistence.</p>
+          </div>
+          <div class="px-4 py-2 rounded-2xl bg-emerald-500/20 border border-emerald-400/45 text-right">
+            <div class="text-[10px] font-extrabold uppercase text-emerald-200">Net Ledger Balance</div>
+            <div id="ledgerTabBal" class="text-lg sm:text-xl font-black text-emerald-300">$45,000.00</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="rounded-2xl bg-slate-950 border border-emerald-500/35 p-4 space-y-3">
+            <h3 class="text-sm font-black text-emerald-300"><i class="fas fa-arrow-down mr-1"></i>Record Token / Deal Inflow</h3>
+            <input type="number" id="estateInAmt" placeholder="Amount ($), e.g. 15000" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2.5 text-xs text-white" />
+            <button type="button" onclick="doEstateLedger(true)" class="w-full py-2.5 rounded-xl text-xs font-black bg-emerald-500 text-slate-950 cursor-pointer">
+              Add Inflow
+            </button>
+          </div>
+          <div class="rounded-2xl bg-slate-950 border border-amber-500/35 p-4 space-y-3">
+            <h3 class="text-sm font-black text-amber-300"><i class="fas fa-arrow-up mr-1"></i>Record Property Expense</h3>
+            <input type="number" id="estateOutAmt" placeholder="Amount ($), e.g. 2500" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2.5 text-xs text-white" />
+            <button type="button" onclick="doEstateLedger(false)" class="w-full py-2.5 rounded-xl text-xs font-black bg-amber-400 text-slate-950 cursor-pointer">
+              Add Expense
+            </button>
+          </div>
+        </div>
+
+        <div id="estateLedgerList" class="space-y-2 text-xs"></div>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="mt-6 rounded-3xl bg-gradient-to-b from-slate-900/95 to-slate-950 border border-amber-500/30 px-5 py-6 text-center shadow-xl">
+      <div id="footerEstateBrand" class="text-lg font-black text-white tracking-tight">#21 Personal Estate Vault</div>
+      <div class="text-xs text-slate-400 mt-1">MexGrid App Studio • Personal Real Estate Owner Vault Demo</div>
+      <div class="flex flex-wrap items-center justify-center gap-4 mt-4 text-xs font-bold text-slate-300">
+        <button type="button" onclick="switchTab('tabProperties')" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:text-amber-300 border border-slate-800 cursor-pointer">My Properties</button>
+        <button type="button" onclick="switchTab('tabLeads')" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:text-sky-300 border border-slate-800 cursor-pointer">Leads & Visits</button>
+        <button type="button" onclick="switchTab('tabLedger')" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:text-emerald-300 border border-slate-800 cursor-pointer">Ledger</button>
+        <button type="button" onclick="openOfferInbox()" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:text-amber-300 border border-slate-800 cursor-pointer">Offer</button>
+        <button type="button" onclick="scrollToEstateAbout()" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:text-purple-300 border border-slate-800 cursor-pointer">About</button>
+      </div>
+      <div class="text-[11px] text-slate-500 mt-4">© 2026 MexGrid App Studio. All Rights Reserved.</div>
+    </footer>
+  </main>
+
+  <!-- ==================== OFFER INBOX MODAL (BASIC / MIDDLE / FULL) ==================== -->
+  <div id="offerModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-end sm:items-center justify-center p-3 overflow-y-auto">
+    <div class="w-full max-w-5xl max-h-[92vh] overflow-y-auto rounded-3xl bg-slate-950 border border-amber-500/50 p-5 sm:p-6 relative shadow-2xl">
+      <button type="button" onclick="closeOfferInbox()" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-slate-800 hover:bg-slate-700 text-white flex items-center justify-center cursor-pointer">
+        <i class="fas fa-times"></i>
+      </button>
+
+      <div class="pr-10">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-extrabold bg-amber-500/20 text-amber-300 border border-amber-400/45">
+          20% OFF TODAY • INR (₹) & CRYPTO (USDT) • 3-YEAR FREE SUPPORT
+        </span>
+        <h2 class="text-xl sm:text-2xl font-black text-white mt-2">#21 Personal Real Estate App — Demo Tiers & Offer</h2>
+        <p class="text-xs text-slate-300 mt-1.5 leading-relaxed">
+          <strong class="text-white">Payment Rule:</strong> Pay 50% now and 50% after delivery.
+          <strong class="text-white">3-Year Support Rule:</strong> Any bug or issue in delivered features is fixed free for 3 years; brand-new features or extra add-ons requested later are charged separately.
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 mt-4">
+        <span class="text-xs font-bold text-slate-400 mr-1">Checkout Currency:</span>
+        <button type="button" id="currBtnINR" onclick="changeCurrency('INR')" class="px-4 py-2 rounded-xl text-xs font-black bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 cursor-pointer">
+          Pay in INR (₹)
+        </button>
+        <button type="button" id="currBtnCRYPTO" onclick="changeCurrency('CRYPTO')" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-slate-800 text-slate-200 border border-slate-700 cursor-pointer">
+          Pay in Crypto (USDT)
+        </button>
+      </div>
+
+      <div id="offerTiersGrid" class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4"></div>
+
+      <div class="mt-5 rounded-2xl bg-gradient-to-r from-slate-900 via-amber-950/35 to-slate-900 border border-amber-500/40 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <div id="selectedOfferSummary" class="text-xs sm:text-sm font-black text-amber-300"></div>
+          <div class="text-[11px] text-slate-300 mt-0.5">100% Genuine • 50% Now / 50% After Delivery • 3-Year Free Support on Delivered Features</div>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="orderSelectedOffer()" class="px-4 py-2.5 rounded-xl text-xs font-black bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-md cursor-pointer">
+            <i class="fab fa-whatsapp mr-1"></i> Order Now
+          </button>
+          <button type="button" onclick="paySelectedOffer()" class="px-4 py-2.5 rounded-xl text-xs font-black bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 shadow-md cursor-pointer">
+            <i class="fas fa-qrcode mr-1"></i> Pay Now
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fallback Pay Modal -->
+  <div id="fallbackPayModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-3">
+    <div class="w-full max-w-md rounded-3xl bg-slate-950 border border-amber-500/50 p-5 relative shadow-2xl">
+      <button type="button" onclick="closeFallbackPay()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-800 text-white flex items-center justify-center cursor-pointer">
+        <i class="fas fa-times"></i>
+      </button>
+      <span class="inline-block px-3 py-1 rounded-full text-[11px] font-extrabold bg-amber-500/20 text-amber-300 border border-amber-400/45">
+        PAY GATEWAY HANDOFF
+      </span>
+      <h3 class="text-lg font-black text-white mt-2">Proceed to Pay</h3>
+      <p id="fallbackPayMessage" class="text-xs text-slate-300 mt-2 leading-relaxed"></p>
+      <div class="flex flex-wrap gap-2 mt-4">
+        <button type="button" onclick="orderSelectedOffer()" class="px-4 py-2 rounded-xl text-xs font-black bg-emerald-600 text-white cursor-pointer">
+          <i class="fab fa-whatsapp mr-1"></i> Confirm via WhatsApp
+        </button>
+        <button type="button" onclick="closeFallbackPay()" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-200 cursor-pointer">
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Navigation Bar -->
+  <nav class="fixed bottom-0 inset-x-0 z-40 bg-slate-950/95 backdrop-blur-xl border-t border-amber-500/35 px-2.5 py-2">
+    <div class="max-w-2xl mx-auto grid grid-cols-5 gap-1.5">
+      <button type="button" id="nav_tabProperties" onclick="switchTab('tabProperties')" class="py-2 px-1 rounded-xl text-[11px] font-extrabold flex flex-col items-center gap-0.5 bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 cursor-pointer">
+        <i class="fas fa-home"></i><span>Estates</span>
+      </button>
+      <button type="button" id="nav_tabLeads" onclick="switchTab('tabLeads')" class="py-2 px-1 rounded-xl text-[11px] font-extrabold flex flex-col items-center gap-0.5 bg-slate-900 text-slate-300 hover:text-white cursor-pointer">
+        <i class="fas fa-handshake"></i><span>Visits</span>
+      </button>
+      <button type="button" id="nav_tabLedger" onclick="switchTab('tabLedger')" class="py-2 px-1 rounded-xl text-[11px] font-extrabold flex flex-col items-center gap-0.5 bg-slate-900 text-slate-300 hover:text-white cursor-pointer">
+        <i class="fas fa-wallet"></i><span>Ledger</span>
+      </button>
+      <button type="button" onclick="scrollToEstateAbout()" class="py-2 px-1 rounded-xl text-[11px] font-extrabold flex flex-col items-center gap-0.5 bg-slate-900 text-slate-300 hover:text-white cursor-pointer">
+        <i class="fas fa-info-circle"></i><span>About</span>
+      </button>
+      <button type="button" onclick="openOfferInbox()" class="py-2 px-1 rounded-xl text-[11px] font-black flex flex-col items-center gap-0.5 bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 cursor-pointer">
+        <i class="fas fa-tags"></i><span>Offer</span>
+      </button>
+    </div>
+  </nav>
+
+  <script>
+    const ESTATE_KEY = "mexgrid_item21_personal_estate_v1";
+    const COMPANY_NAME = "MexGrid App Studio";
+    const APP_TITLE = "#21 Personal Real Estate App";
+    const FALLBACK_WA = "919876543210";
+
+    const ESTATE_PLANS = [
+      {
+        id: "basic",
+        name: "Basic",
+        badge: "SOLO PROPERTY VAULT + 3D CARDS",
+        gradient: "from-amber-500/25 via-slate-900 to-slate-950 border-amber-400/50",
+        desc: "Personal property vault, 3D visual cards, status toggle & local storage.",
+        inrReg: 35000, inrOff: 28000,
+        usdtReg: 450, usdtOff: 360
+      },
+      {
+        id: "middle",
+        name: "Middle",
+        badge: "LEADS, SITE VISITS & DEAL LEDGER",
+        gradient: "from-sky-600/25 via-amber-950/50 to-slate-900 border-sky-400/60",
+        desc: "Buyer visit tracker, offer notes, deal/expense ledger & custom brand.",
+        inrReg: 68000, inrOff: 54400,
+        usdtReg: 870, usdtOff: 696
+      },
+      {
+        id: "full",
+        name: "Full",
+        badge: "HIGH-QUALITY CUSTOM SUITE & SCALING",
+        gradient: "from-emerald-600/25 via-slate-900 to-slate-950 border-emerald-400/55",
+        desc: "Tailored high-quality build shaped around client requirements on order.",
+        inrReg: 112000, inrOff: 89600,
+        usdtReg: 1440, usdtOff: 1152
+      }
+    ];
+
+    const DEFAULT_ESTATE_STATE = {
+      brand: "#21 Personal Estate Vault",
+      ownerName: "Gouranga Mandal",
+      wallet: 45000.00,
+      properties: [
+        {
+          id: "pr1", title: "Sunset Villa & Courtyard", location: "Greenwood Enclave",
+          price: 540000, status: "Available", note: "Owned directly • Clear title & private driveway.",
+          img: "https://media.istockphoto.com/id/2161436470/photo/modern-luxury-home-exterior-at-sunset-with-driveway-and-warm-lighting.jpg?s=612x612&w=0&k=20&c=J2pK0tG9w1m1F9kX8R4b2yH5qL7vC3nM9pA2sD6fG8h="
+        },
+        {
+          id: "pr2", title: "Lakeview Penthouse Residence", location: "Harbor Ridge",
+          price: 380000, status: "Booked", note: "Token received • Final handover scheduled.",
+          img: "https://www.thehousedesigners.com/images/plans/01/URC/bulk/10396/01-front-view.jpg"
+        },
+        {
+          id: "pr3", title: "Prime Corner Plot (4,200 sq.ft)", location: "North Highway Corridor",
+          price: 260000, status: "Available", note: "Fenced boundary • Ready for construction.",
+          img: "https://media.istockphoto.com/id/2161436470/photo/modern-luxury-home-exterior-at-sunset-with-driveway-and-warm-lighting.jpg?s=612x612&w=0&k=20&c=J2pK0tG9w1m1F9kX8R4b2yH5qL7vC3nM9pA2sD6fG8h="
+        },
+        {
+          id: "pr4", title: "Garden Duplex Suite", location: "Oakwood Park",
+          price: 240000, status: "Available", note: "Personal holding • Low maintenance.",
+          img: "https://www.thehousedesigners.com/images/plans/01/URC/bulk/10396/01-front-view.jpg"
+        }
+      ],
+      leads: [
+        { id: "ld1", client: "Debashis Sen", prop: "Sunset Villa & Courtyard", offer: "$525,000 • Visit Sat 4 PM", done: false },
+        { id: "ld2", client: "Rituparna Das", prop: "Prime Corner Plot", offer: "$250,000 • Visit Sun 11 AM", done: false }
+      ],
+      ledger: [
+        { tag: "TOKEN IN", detail: "Lakeview Penthouse Booking Token", amt: "+$45,000.00", isPos: true }
+      ]
+    };
+
+    function loadEstateState() {
+      try {
+        const raw = localStorage.getItem(ESTATE_KEY);
+        if (!raw) return structuredClone(DEFAULT_ESTATE_STATE);
+        const p = JSON.parse(raw);
+        return {
+          brand: p.brand || DEFAULT_ESTATE_STATE.brand,
+          ownerName: p.ownerName || DEFAULT_ESTATE_STATE.ownerName,
+          wallet: typeof p.wallet === "number" ? p.wallet : DEFAULT_ESTATE_STATE.wallet,
+          properties: Array.isArray(p.properties) && p.properties.length ? p.properties : structuredClone(DEFAULT_ESTATE_STATE.properties),
+          leads: Array.isArray(p.leads) ? p.leads : structuredClone(DEFAULT_ESTATE_STATE.leads),
+          ledger: Array.isArray(p.ledger) && p.ledger.length ? p.ledger : structuredClone(DEFAULT_ESTATE_STATE.ledger)
+        };
+      } catch (_) {
+        return structuredClone(DEFAULT_ESTATE_STATE);
+      }
+    }
+
+    let estateState = loadEstateState();
+    let propFilter = "ALL";
+    let activeCurrency = "INR";
+    let activePlanId = "middle";
+
+    function saveEstateState() {
+      estateState.ownerName = (document.getElementById("ownerNameInput")?.value || estateState.ownerName).trim() || "Owner";
+      try { localStorage.setItem(ESTATE_KEY, JSON.stringify(estateState)); } catch (_) {}
+    }
+
+    function applyEstateBrand() {
+      document.getElementById("headerEstateBrand").innerText = estateState.brand.toUpperCase();
+      document.getElementById("heroEstateTitle").innerText = `${estateState.brand} — Owner Property, Visit & Deal Hub`;
+      document.getElementById("footerEstateBrand").innerText = estateState.brand;
+      document.getElementById("ownerNameInput").value = estateState.ownerName;
+    }
+
+    function applyCustomEstateName() {
+      const val = (document.getElementById("customEstateInput").value || "").trim();
+      if (!val) return;
+      estateState.brand = val;
+      applyEstateBrand();
+      saveEstateState();
+      document.getElementById("estateToast").innerText = `Saved brand name as "${val}"`;
+    }
+
+    function resetCustomEstateName() {
+      estateState.brand = DEFAULT_ESTATE_STATE.brand;
+      document.getElementById("customEstateInput").value = "";
+      applyEstateBrand();
+      saveEstateState();
+      document.getElementById("estateToast").innerText = "Reset to default owner vault title.";
+    }
+
+    function syncEstateKpis() {
+      const totalVal = estateState.properties.reduce((s, p) => s + (Number(p.price) || 0), 0);
+      const pendingVisits = estateState.leads.filter(l => !l.done).length;
+      document.getElementById("kpiPropCount").innerText = `${estateState.properties.length} Units`;
+      document.getElementById("kpiPortfolioVal").innerText = `$${totalVal.toLocaleString("en-US")}`;
+      document.getElementById("kpiEstateWallet").innerText = `$${estateState.wallet.toLocaleString("en-US", { minimumFractionDigits: 2 })}`;
+      document.getElementById("ledgerTabBal").innerText = `$${estateState.wallet.toLocaleString("en-US", { minimumFractionDigits: 2 })}`;
+      document.getElementById("headerVisitCnt").innerText = pendingVisits;
+    }
+
+    function filterProperties(mode) {
+      propFilter = mode;
+      ["ALL", "Available", "Booked"].forEach(m => {
+        const b = document.getElementById("pFilter" + m);
+        if (!b) return;
+        b.className = (m === mode)
+          ? "px-3 py-1 rounded-xl text-[11px] font-black bg-amber-400 text-slate-950 cursor-pointer"
+          : "px-3 py-1 rounded-xl text-[11px] font-bold bg-slate-800 text-slate-300 cursor-pointer";
+      });
+      renderProperties3D();
+    }
+
+    function addPersonalProperty() {
+      const title = (document.getElementById("newPropTitle").value || "").trim();
+      const location = (document.getElementById("newPropLoc").value || "").trim() || "Personal Holding";
+      const price = Math.max(0, Number(document.getElementById("newPropPrice").value) || 0);
+      if (!title || price <= 0) {
+        document.getElementById("estateToast").innerText = "Enter a property title and valid price.";
+        return;
+      }
+      estateState.properties.unshift({
+        id: "pr_" + Date.now(),
+        title,
+        location,
+        price,
+        status: "Available",
+        note: "Added to personal owner vault.",
+        img: "https://media.istockphoto.com/id/2161436470/photo/modern-luxury-home-exterior-at-sunset-with-driveway-and-warm-lighting.jpg?s=612x612&w=0&k=20&c=J2pK0tG9w1m1F9kX8R4b2yH5qL7vC3nM9pA2sD6fG8h="
+      });
+      document.getElementById("newPropTitle").value = "";
+      document.getElementById("newPropLoc").value = "";
+      document.getElementById("newPropPrice").value = "";
+      document.getElementById("estateToast").innerText = `Saved "${title}" to your vault.`;
+      saveEstateState();
+      syncEstateKpis();
+      renderProperties3D();
+    }
+
+    function togglePropStatus(pid) {
+      const pr = estateState.properties.find(x => x.id === pid);
+      if (!pr) return;
+      pr.status = pr.status === "Available" ? "Booked" : "Available";
+      saveEstateState();
+      renderProperties3D();
+    }
+
+    function attachEstate3DTilt() {
+      document.querySelectorAll(".estate-3d-card").forEach(card => {
+        card.addEventListener("mousemove", (e) => {
+          const r = card.getBoundingClientRect();
+          const x = ((e.clientX - r.left) / r.width) * 100;
+          const y = ((e.clientY - r.top) / r.height) * 100;
+          card.style.setProperty("--ry", `${((x / 100 - 0.5) * 14).toFixed(2)}deg`);
+          card.style.setProperty("--rx", `${(-(y / 100 - 0.5) * 14).toFixed(2)}deg`);
+          card.style.setProperty("--gx", `${x.toFixed(1)}%`);
+          card.style.setProperty("--gy", `${y.toFixed(1)}%`);
+        });
+        card.addEventListener("mouseleave", () => {
+          card.style.setProperty("--ry", "0deg");
+          card.style.setProperty("--rx", "0deg");
+        });
+      });
+    }
+
+    function renderProperties3D() {
+      const list = propFilter === "ALL"
+        ? estateState.properties
+        : estateState.properties.filter(p => p.status === propFilter);
+
+      document.getElementById("properties3dGrid").innerHTML = list.map(pr => {
+        const isAvail = pr.status === "Available";
+        return `
+          <div class="perspective-wrap">
+            <div class="estate-3d-card rounded-2xl bg-slate-900/95 border border-slate-800 hover:border-amber-400/65 overflow-hidden flex flex-col justify-between shadow-xl h-full">
+              <div class="glare-3d"></div>
+              <div>
+                <div class="relative bg-slate-950 border-b border-slate-800 overflow-hidden">
+                  <img src="${pr.img}" alt="${pr.title}" class="estate-3d-img w-full h-48 sm:h-52 object-cover block" />
+                  <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full text-[10px] font-black ${isAvail ? "bg-emerald-500 text-slate-950" : "bg-amber-400 text-slate-950"} shadow">
+                    ${pr.status.toUpperCase()}
+                  </span>
+                  <span class="absolute bottom-3 right-3 px-3 py-1 rounded-xl text-xs font-black bg-black/85 text-amber-300 border border-amber-400/30">
+                    $${Number(pr.price).toLocaleString("en-US")}
+                  </span>
+                </div>
+                <div class="p-4">
+                  <h3 class="text-base font-black text-white">${pr.title}</h3>
+                  <div class="text-xs font-bold text-sky-300 mt-0.5"><i class="fas fa-location-dot mr-1"></i>${pr.location}</div>
+                  <p class="text-xs text-slate-300 mt-1.5 leading-relaxed">${pr.note}</p>
+                </div>
+              </div>
+              <div class="px-4 pb-4 flex items-center justify-between gap-2">
+                <button type="button" onclick="togglePropStatus('${pr.id}')" class="px-3.5 py-2 rounded-xl text-xs font-black bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/35 cursor-pointer">
+                  Toggle Status
+                </button>
+                <button type="button" onclick="switchTab('tabLeads')" class="px-3.5 py-2 rounded-xl text-xs font-black bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 cursor-pointer">
+                  Manage Visits →
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+      attachEstate3DTilt();
+    }
+
+    function addSiteVisitLead() {
+      const client = (document.getElementById("leadClientName").value || "").trim();
+      const prop = (document.getElementById("leadPropertyRef").value || "").trim() || "Personal Property";
+      const offer = (document.getElementById("leadOfferAmt").value || "").trim() || "Inquiry";
+      if (!client) return;
+      estateState.leads.unshift({ id: "ld_" + Date.now(), client, prop, offer, done: false });
+      document.getElementById("leadClientName").value = "";
+      document.getElementById("leadPropertyRef").value = "";
+      document.getElementById("leadOfferAmt").value = "";
+      saveEstateState();
+      syncEstateKpis();
+      renderLeadsList();
+    }
+
+    function toggleLeadDone(lid) {
+      const item = estateState.leads.find(x => x.id === lid);
+      if (!item) return;
+      item.done = !item.done;
+      saveEstateState();
+      syncEstateKpis();
+      renderLeadsList();
+    }
+
+    function renderLeadsList() {
+      const box = document.getElementById("leadsListBox");
+      box.innerHTML = estateState.leads.length
+        ? estateState.leads.map(l => `
+          <div class="rounded-2xl bg-slate-950 border border-slate-800 p-3.5 flex items-center justify-between gap-3">
+            <div>
+              <div class="font-black text-white">${l.client} • <span class="text-sky-300">${l.prop}</span></div>
+              <div class="text-[11px] text-amber-300 mt-0.5">${l.offer}</div>
+            </div>
+            <button type="button" onclick="toggleLeadDone('${l.id}')" class="px-3 py-1.5 rounded-xl text-[11px] font-black ${l.done ? "bg-emerald-500/20 text-emerald-300 border border-emerald-400/40" : "bg-slate-800 text-slate-200"} cursor-pointer">
+              ${l.done ? "Visited ✓" : "Mark Visited"}
+            </button>
+          </div>
+        `).join("")
+        : `<div class="rounded-2xl bg-slate-950 border border-slate-800 p-4 text-slate-400">No leads or site visits logged yet.</div>`;
+    }
+
+    function renderEstateLedger() {
+      document.getElementById("estateLedgerList").innerHTML = estateState.ledger.map(l => `
+        <div class="rounded-xl bg-slate-950 border ${l.isPos ? "border-emerald-500/30" : "border-rose-500/30"} px-3.5 py-2.5 flex items-center justify-between">
+          <span class="text-slate-200"><strong class="${l.isPos ? "text-emerald-300" : "text-rose-300"}">[${l.tag}]</strong> ${l.detail}</span>
+          <span class="font-extrabold ${l.isPos ? "text-emerald-400" : "text-rose-400"}">${l.amt}</span>
+        </div>
+      `).join("");
+    }
+
+    function doEstateLedger(isIn) {
+      const amt = Number(document.getElementById(isIn ? "estateInAmt" : "estateOutAmt").value);
+      if (!amt || amt <= 0) return;
+      if (!isIn && amt > estateState.wallet) return;
+      estateState.wallet += isIn ? amt : -amt;
+      document.getElementById(isIn ? "estateInAmt" : "estateOutAmt").value = "";
+      estateState.ledger.unshift({
+        tag: isIn ? "INFLOW" : "EXPENSE",
+        detail: isIn ? "Owner Deal / Token Inflow" : "Property Maintenance / Expense",
+        amt: `${isIn ? "+" : "-"}$${amt.toFixed(2)}`,
+        isPos: isIn
+      });
+      saveEstateState();
+      syncEstateKpis();
+      renderEstateLedger();
+    }
+
+    function formatCurrency(val, mode) {
+      return mode === "INR"
+        ? `₹${Number(val).toLocaleString("en-IN")}`
+        : `${Number(val).toLocaleString("en-US")} USDT`;
+    }
+
+    function getActivePlan() {
+      return ESTATE_PLANS.find(p => p.id === activePlanId) || ESTATE_PLANS[1];
+    }
+
+    function changeCurrency(mode) {
+      activeCurrency = mode;
+      const isINR = mode === "INR";
+      document.getElementById("currBtnINR").className = isINR
+        ? "px-4 py-2 rounded-xl text-xs font-black bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 cursor-pointer"
+        : "px-4 py-2 rounded-xl text-xs font-extrabold bg-slate-800 text-slate-200 border border-slate-700 cursor-pointer";
+      document.getElementById("currBtnCRYPTO").className = !isINR
+        ? "px-4 py-2 rounded-xl text-xs font-black bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 cursor-pointer"
+        : "px-4 py-2 rounded-xl text-xs font-extrabold bg-slate-800 text-slate-200 border border-slate-700 cursor-pointer";
+      renderOfferPlans();
+    }
+
+    function choosePlan(id) {
+      activePlanId = id;
+      renderOfferPlans();
+    }
+
+    function renderOfferPlans() {
+      const container = document.getElementById("offerTiersGrid");
+      const plan = getActivePlan();
+      const totalOffer = activeCurrency === "INR" ? plan.inrOff : plan.usdtOff;
+      const halfAmt = totalOffer / 2;
+
+      container.innerHTML = ESTATE_PLANS.map(item => {
+        const selected = item.id === activePlanId;
+        const inrHalf = item.inrOff / 2;
+        const usdtHalf = item.usdtOff / 2;
+        return `
+          <div onclick="choosePlan('${item.id}')" class="rounded-2xl p-4 bg-gradient-to-br ${item.gradient} border transition cursor-pointer flex flex-col justify-between gap-3 ${selected ? "ring-2 ring-white/80 scale-[1.01]" : "opacity-95 hover:opacity-100"}">
+            <div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-base font-black text-white">${item.name}</span>
+                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500/25 text-amber-200 border border-amber-400/50">20% OFF</span>
+              </div>
+              <div class="text-[10px] font-extrabold text-amber-300 mt-0.5">${item.badge}</div>
+              <p class="text-xs text-slate-200 mt-1.5 leading-relaxed">${item.desc}</p>
+              <div class="mt-3 rounded-xl bg-slate-950/85 border border-white/10 p-3 space-y-2">
+                <div>
+                  <div class="text-[10px] font-bold uppercase text-amber-300">INR Rate</div>
+                  <div class="flex items-baseline gap-2">
+                    <span class="text-xs line-through text-slate-400">₹${item.inrReg.toLocaleString("en-IN")}</span>
+                    <span class="text-lg font-black text-amber-300">₹${item.inrOff.toLocaleString("en-IN")}</span>
+                  </div>
+                  <div class="text-[10px] text-slate-300">50% Now: ₹${inrHalf.toLocaleString("en-IN")} • After Delivery: ₹${inrHalf.toLocaleString("en-IN")}</div>
+                </div>
+                <div class="border-t border-slate-800 pt-2">
+                  <div class="text-[10px] font-bold uppercase text-sky-300">Crypto Rate</div>
+                  <div class="flex items-baseline gap-2">
+                    <span class="text-xs line-through text-slate-400">${item.usdtReg.toLocaleString("en-US")} USDT</span>
+                    <span class="text-lg font-black text-sky-300">${item.usdtOff.toLocaleString("en-US")} USDT</span>
+                  </div>
+                  <div class="text-[10px] text-slate-300">50% Now: ${usdtHalf.toLocaleString("en-US")} USDT • After Delivery: ${usdtHalf.toLocaleString("en-US")} USDT</div>
+                </div>
+              </div>
+              <div class="text-[11px] text-amber-200 mt-2">
+                3-Year Free Support on Delivered Features (New features/add-ons extra)
+              </div>
+            </div>
+            <button type="button" onclick="event.stopPropagation(); choosePlan('${item.id}'); orderSelectedOffer();" class="w-full py-2.5 rounded-xl text-xs font-black transition cursor-pointer ${selected ? "bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 shadow-lg" : "bg-slate-950/90 hover:bg-slate-900 text-white border border-white/15"}">
+              Order Now (${item.name})
+            </button>
+          </div>
+        `;
+      }).join("");
+
+      document.getElementById("selectedOfferSummary").innerText =
+        `${plan.name} Selected — ${formatCurrency(totalOffer, activeCurrency)} (20% OFF | 50% Now: ${formatCurrency(halfAmt, activeCurrency)} • 50% After Delivery: ${formatCurrency(halfAmt, activeCurrency)})`;
+    }
+
+    function openOfferInbox() {
+      renderOfferPlans();
+      document.getElementById("offerModal").classList.remove("hidden");
+    }
+
+    function closeOfferInbox() {
+      document.getElementById("offerModal").classList.add("hidden");
+    }
+
+    function openFallbackPay(msg) {
+      document.getElementById("fallbackPayMessage").innerText = msg;
+      document.getElementById("fallbackPayModal").classList.remove("hidden");
+    }
+
+    function closeFallbackPay() {
+      document.getElementById("fallbackPayModal").classList.add("hidden");
+    }
+
+    function getParentWa() {
+      try {
+        if (window.parent && window.parent.globalSettings && window.parent.globalSettings.wa) {
+          return String(window.parent.globalSettings.wa).replace(/[^0-9]/g, "") || FALLBACK_WA;
+        }
+      } catch (_) {}
+      return FALLBACK_WA;
+    }
+
+    function orderSelectedOffer() {
+      const plan = getActivePlan();
+      const totalOffer = activeCurrency === "INR" ? plan.inrOff : plan.usdtOff;
+      const halfAmt = totalOffer / 2;
+      const wa = getParentWa();
+
+      const text =
+        `🚀 *NEW ORDER — ${COMPANY_NAME.toUpperCase()}*\n\n` +
+        `🏡 *System:* ${APP_TITLE} (${estateState.brand})\n` +
+        `📦 *Plan:* ${plan.name} (20% OFF)\n` +
+        `💱 *Currency:* ${activeCurrency === "INR" ? "INR (₹)" : "Crypto (USDT)"}\n` +
+        `💰 *Offer Price:* ${formatCurrency(totalOffer, activeCurrency)}\n` +
+        `💳 *Split:* 50% Now (${formatCurrency(halfAmt, activeCurrency)}) + 50% After Delivery (${formatCurrency(halfAmt, activeCurrency)})\n` +
+        `🛡️ *Support:* 3-Year Free Support on Delivered Features (New features/add-ons charged separately)`;
+
+      try {
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({
+            type: "ORDER_DEMO_PLAN",
+            company: COMPANY_NAME,
+            app: APP_TITLE,
+            plan: plan.name,
+            currency: activeCurrency,
+            amount: totalOffer
+          }, "*");
+        }
+      } catch (_) {}
+
+      window.open(`https://wa.me/${wa}?text=${encodeURIComponent(text)}`, "_blank");
+    }
+
+    function paySelectedOffer() {
+      const plan = getActivePlan();
+      const totalOffer = activeCurrency === "INR" ? plan.inrOff : plan.usdtOff;
+      const halfNow = totalOffer / 2;
+      const label = `${APP_TITLE} — ${plan.name} (${formatCurrency(halfNow, activeCurrency)} 50% Advance of ${formatCurrency(totalOffer, activeCurrency)})`;
+      let handedOff = false;
+
+      try {
+        const frames = [window.parent, window.top].filter(Boolean);
+        for (const frame of frames) {
+          if (typeof frame.openPayModal === "function") {
+            frame.openPayModal(label, halfNow, activeCurrency);
+            handedOff = true;
+            break;
+          }
+          if (typeof frame.openPay === "function") {
+            frame.openPay(label, halfNow, activeCurrency);
+            handedOff = true;
+            break;
+          }
+          if (frame !== window) {
+            frame.postMessage({
+              type: "OPEN_PAY",
+              company: COMPANY_NAME,
+              app: APP_TITLE,
+              plan: plan.name,
+              label: label,
+              amount: halfNow,
+              totalAmount: totalOffer,
+              currency: activeCurrency
+            }, "*");
+          }
+        }
+      } catch (_) {}
+
+      if (!handedOff) {
+        openFallbackPay(
+          `Selected: ${APP_TITLE} (${plan.name} Plan) • 50% Advance Due Now: ${formatCurrency(halfNow, activeCurrency)} (Total Offer: ${formatCurrency(totalOffer, activeCurrency)}). Your parent portal has been signaled via postMessage if hosted inside ${COMPANY_NAME}; you can also confirm via WhatsApp.`
+        );
+      }
+    }
+
+    function scrollToEstateAbout() {
+      switchTab("tabProperties");
+      setTimeout(() => {
+        document.getElementById("estateAboutBox")?.scrollIntoView({ behavior: "smooth" });
+      }, 60);
+    }
+
+    function switchTab(id) {
+      ["tabProperties", "tabLeads", "tabLedger"].forEach(tab => {
+        document.getElementById(tab)?.classList.add("hidden");
+        const navBtn = document.getElementById("nav_" + tab);
+        if (navBtn) navBtn.className = "py-2 px-1 rounded-xl text-[11px] font-extrabold flex flex-col items-center gap-0.5 bg-slate-900 text-slate-300 hover:text-white cursor-pointer";
+        const topBtn = document.getElementById("topBtn_" + tab);
+        if (topBtn) topBtn.className = "px-3.5 py-1.5 rounded-xl text-[11px] font-extrabold bg-slate-900 text-slate-300 hover:text-white border border-slate-800 shrink-0 cursor-pointer";
+      });
+      document.getElementById(id)?.classList.remove("hidden");
+      const activeNav = document.getElementById("nav_" + id);
+      if (activeNav) activeNav.className = "py-2 px-1 rounded-xl text-[11px] font-extrabold flex flex-col items-center gap-0.5 bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 cursor-pointer";
+      const activeTop = document.getElementById("topBtn_" + id);
+      if (activeTop) activeTop.className = "px-3.5 py-1.5 rounded-xl text-[11px] font-black bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 shrink-0 cursor-pointer";
+    }
+
+    applyEstateBrand();
+    syncEstateKpis();
+    renderProperties3D();
+    renderLeadsList();
+    renderEstateLedger();
+    renderOfferPlans();
+  </script>
+</body>
+</html>
